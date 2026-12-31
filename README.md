@@ -3,7 +3,7 @@
 You have some money and several places to invest it. **How much do you put in each one to take the least
 risk?** This program calculates it, and checks with 61 years of real data if the answer works.
 
-- **It works:** 22% less risk than splitting the money in equal parts, and less risk in every one of the 61 years.
+- **It works:** 22% less risk than splitting the money in equal parts, and less risk in every one of the 60 full years.
 - **It has a price:** it earns less, 9.9% a year against 11.3%.
 
 *En español y desde cero: [EXPLICADO.md](EXPLICADO.md).*
@@ -16,17 +16,17 @@ of the US market, such as technology (XLK), health (XLV) or food and other basic
 ```text
 $ python portfolio.py
 
-Split with the least risk, with prices up to 2026-12-24:
+Split with the least risk, with prices up to 2026-12-30:
 
-  XLP       42.8%
-  XLU       21.8%
+  XLP       42.5%
+  XLU       21.7%
   XLK       13.2%
-  XLV       11.6%
+  XLV       11.9%
   XLE        9.9%
-  XLF        0.6%
+  XLF        0.8%
+  XLB        0.0%
   XLY        0.0%
   XLI        0.0%
-  XLB        0.0%
 
 Volatility in the last two years: 11.6% a year. With equal parts: 13.8%.
 ```
@@ -102,7 +102,8 @@ purchase and sale pays a cost of 0.10%. The result is compared with the simplest
 
 ### It lowers risk
 
-The formula had less risk in 665 of 735 months, and in all 61 full years. The blue line is almost always below:
+The formula had less risk in 665 of 735 months, and in all 60 full years, from 1966 to 2025. Here a month is a block
+of 21 trading days, not a month of the calendar. The blue line is almost always below:
 
 ![Volatility of the formula and of equal parts, from 1966 to 2026](results/risk.png)
 
@@ -131,18 +132,26 @@ It still lowers risk, but about half as much as in the first years:
 
 ## Tests
 
-33 of 33 pass (25 December 2026). They check that:
+63 of 63 pass (31 December 2026). They check that:
 
 - The formula gives the result calculated by hand, and in 20 invented markets no other split has less risk.
 - Changing the future does not change past decisions.
 - Returns, costs, volatility and falls match calculations by hand.
-- When prices are missing or too short, the program says so instead of giving a split.
+- Each percentage goes with its asset, and only the last two years count.
+- The program names the asset instead of giving a split when its prices are too short, old, zero or negative,
+  missing for many days, the same for more than 42 market days in a row, or the same on more than 3 of every 4 days.
+- A failed download is explained and never saved, and damaged or old data is downloaded again.
 
 ## Limits
 
 - The check uses 10 US industries. Single companies can behave differently.
 - The past does not guarantee the future. When everything falls at the same time, it hardly helps: from 15
-  February to 30 April 2020 it had only 1% less risk.
+  February to 30 April 2020 it had only 1% less risk, and in the worst part, from 19 February to 23 March, it had
+  2.5% more.
+- Stock markets that open at different hours look less related than they are, because the same news reaches their
+  prices on different days. A mix of them has more risk than the program shows.
+- A price that stops for up to 42 market days in a row is accepted, and that asset looks calmer than it is. That is
+  two months for stocks and six weeks for cryptocurrencies, which trade every day.
 - It can put a lot of money in one asset: the only rule is that no weight is negative.
 - Taxes are not counted. If assets are priced in several currencies, exchange rates are not either.
 - Prices come from Yahoo Finance through an unofficial library, for personal use, so they are not published here.

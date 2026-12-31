@@ -50,8 +50,8 @@ El resultado se compara con lo más simple, que es repartir a partes iguales:
 | Crecimiento al año | 9,9% | 11,3% |
 | Ganancia por unidad de riesgo | 0,48 | 0,49 |
 
-**Conclusión:** baja el riesgo un 22%, pero gana menos. Tuvo menos riesgo en 665 de 735 meses y en los 61 años
-completos.
+**Conclusión:** baja el riesgo un 22%, pero gana menos. Tuvo menos riesgo en 665 de 735 meses y en los 60 años
+completos, de 1966 a 2025. Aquí un mes es un bloque de 21 días de mercado, no un mes del calendario.
 
 ![Riesgo de la fórmula y de partes iguales](results/risk.png)
 
@@ -60,7 +60,11 @@ completos.
 - **Gana menos.** Un dólar de 1965 se convierte en 329 con la fórmula y en 718 a partes iguales, sin descontar la
   inflación.
 - **La ventaja se ha reducido.** Entre 1965 y 1979 había un 29% menos de riesgo. Desde 2013, un 13%.
-- **En una caída general apenas ayuda.** A principios de 2020 casi todo bajó a la vez, y había poco que compensar.
+- **En una caída general apenas ayuda.** A principios de 2020 casi todo bajó a la vez, y había poco que compensar:
+  del 15 de febrero al 30 de abril hubo solo un 1% menos de riesgo, y en lo peor, del 19 de febrero al 23 de marzo, un
+  2,5% más.
+- **Mezclar bolsas con horarios distintos engaña un poco.** La misma noticia llega a sus precios en días distintos, así
+  que parecen menos relacionadas de lo que están. El riesgo real de esa mezcla es mayor que el que muestra el programa.
 - **Puede poner mucho dinero en un solo sitio**, si es lo más tranquilo.
 - **La comprobación usa 10 sectores de EE. UU.**, no empresas sueltas.
 
@@ -74,6 +78,13 @@ ganará. El riesgo sí se parece más de un año a otro.
 
 **¿Cómo sabes que es el mejor reparto?** Hay una condición matemática que solo cumple el mínimo: pasar un poco de
 dinero de un sitio a otro ya no baja el riesgo. Las pruebas la comprueban en 20 mercados inventados.
+
+**¿Y si faltan precios de una empresa?** Si dejó de cotizar, tiene menos de dos años de precios, le faltan muchos o
+alguno es cero o negativo, el programa dice cuál es y no da ningún reparto. Con esos datos el resultado engañaría.
+
+**¿Y si un precio se queda parado?** Parecería una empresa sin riesgo. El programa avisa si el precio no cambia en más de
+42 días de mercado seguidos (dos meses en la bolsa, seis semanas en criptomonedas, que cotizan a diario) o si se repite
+más de 3 de cada 4 días. Una parada más corta no la detecta, y esa empresa parece más tranquila de lo que es.
 
 **¿Cómo sabes que no haces trampas con el futuro?** Una prueba cambia los datos futuros y comprueba que las decisiones
 anteriores no cambian.

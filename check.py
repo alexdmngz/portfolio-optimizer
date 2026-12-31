@@ -6,6 +6,7 @@ Kenneth R. French Data Library.
 """
 
 import io
+import time
 import zipfile
 from pathlib import Path
 
@@ -14,23 +15,51 @@ import numpy as np
 import pandas as pd
 
 import charts
-from portfolio import PAST, YEAR, minimum_volatility
+from portfolio import YEAR, minimum_volatility
 
 SOURCE = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
-NEXT = 21  # Trading days in a month.
+DATA = Path(__file__).parent / "data"
+RENEW = 30  # Days until the data is downloaded again.
+PAST, NEXT = 504, 21  # Trading days in two years and in a month.
 COST = 0.001  # 0.10% of what is bought or sold.
-PERIODS = [("1965", "1979"), ("1980", "1999"), ("2000", "2012"), ("2013", "2026")]
+PERIODS = [("1965", "1979"), ("1980", "1999"), ("2000", "2012"), ("2013", None)]  # To the end.
 FORMULA, EQUAL = "Minimum volatility", "Equal parts"
 
 
+def unzip(content):
+    """Return the text of a zipped file, or None if it is damaged."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as file:
+            return file.read(file.namelist()[0]).decode("latin-1")
+    except Exception:  # A damaged file can fail in many ways, and all mean the same.
+        return None
+
+
+def download(name):
+    """Return the text of a file of the library. It is kept in `data` and renewed every month."""
+    path = DATA / name
+    saved = unzip(path.read_bytes()) if path.exists() else None
+    if saved and time.time() - path.stat().st_mtime < RENEW * 24 * 60 * 60:
+        return saved
+    try:
+        content = httpx.get(SOURCE + name, timeout=60).raise_for_status().content
+        problem = None if unzip(content) else "the file arrived damaged"
+    except httpx.HTTPError as error:
+        problem = str(error) or type(error).__name__
+    if not problem:
+        DATA.mkdir(exist_ok=True)
+        path.write_bytes(content)
+        return unzip(content)
+    if not saved:
+        raise SystemExit(f"Error: {name} could not be downloaded. Check the internet connection "
+                         f"and try again ({problem})")
+    print(f"Warning: {name} could not be renewed, so the saved copy is used ({problem})\n")
+    return saved
+
+
 def load(name):
-    """Download a table once and return it as decimals: 1% is 0.01."""
-    path = Path("data") / name
-    if not path.exists():
-        path.parent.mkdir(exist_ok=True)
-        path.write_bytes(httpx.get(SOURCE + name, timeout=60).raise_for_status().content)
-    with zipfile.ZipFile(path) as file:
-        lines = file.read(file.namelist()[0]).decode("latin-1").splitlines()
+    """Return a table of the library as decimals: 1% is 0.01."""
+    lines = download(name).splitlines()
     # The file has several tables. The first one starts with a comma and ends at a line without a date.
     start = next(number for number, line in enumerate(lines) if line.startswith(","))
     end = next(number for number in range(start + 1, len(lines))
@@ -70,16 +99,18 @@ def how_often(formula, equal):
     months = np.arange(len(formula)) // NEXT
     full = months < len(formula) // NEXT
     less = formula[full].groupby(months[full]).std() < equal[full].groupby(months[full]).std()
-    years = formula.groupby(formula.index.year).agg(["std", "size"])
-    years = years["std"][years["size"] >= 200]
-    better = years < equal.groupby(equal.index.year).std()[years.index]
+    # A year is full if it has data from its first days (before 8 January) to its last ones.
+    dates = formula.index.to_series().groupby(formula.index.year)
+    full = (dates.min().dt.day_of_year < 8) & (dates.max().dt.day_of_year > 361)
+    years = formula.groupby(formula.index.year).std()[full]
+    better = years < equal.groupby(equal.index.year).std()[full]
     return {"months with less risk": less.sum(), "months": len(less),
             "years with less risk": better.sum(), "years": len(better)}
 
 
 def by_period(formula, equal):
     """Compare the volatility of both portfolios in each period."""
-    table = pd.DataFrame({f"{start}-{end}": {
+    table = pd.DataFrame({f"{start}-{end or formula.index[-1].year}": {
         FORMULA: formula[start:end].std() * YEAR ** 0.5, EQUAL: equal[start:end].std() * YEAR ** 0.5}
         for start, end in PERIODS}).T
     return table.assign(reduction=1 - table[FORMULA] / table[EQUAL])
@@ -100,6 +131,7 @@ def draw(results, periods, returns, folder):
 def main():
     returns = load("10_Industry_Portfolios_daily_CSV.zip")
     riskless = load("F-F_Research_Data_Factors_daily_CSV.zip")["RF"]
+    returns = returns.loc[returns.index.intersection(riskless.index)]  # One can be newer.
     results = {FORMULA: replay(returns, minimum_volatility),
                EQUAL: replay(returns, lambda past: np.full(past.shape[1], 1 / past.shape[1]))}
     table = pd.DataFrame({name: summary(result, riskless) for name, result in results.items()})
